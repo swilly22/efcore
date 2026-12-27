@@ -314,6 +314,7 @@ public class ConventionSet
     public virtual void Replace<TImplementation>(TImplementation newConvention)
         where TImplementation : IConvention
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         if (newConvention is not null)
         {
             Replace(typeof(TImplementation), newConvention);
@@ -322,6 +323,7 @@ public class ConventionSet
 
     private void Replace(Type requestedType, IConvention? newConvention)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         var findState = new FindDerivedConventionState(requestedType, newConvention);
         var visitedAllLists = VisitAllConventionLists(
             findState,
@@ -365,6 +367,7 @@ public class ConventionSet
 
     private static void ChangeConventionList(IList conventions, Func<object?, bool> canContain, ConventionChangeState state)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         if (!ReplaceOrRemoveConvention(conventions, state.RequestedType, state.DerivedType, state.NewConvention, canContain)
             && canContain(state.NewConvention))
         {
@@ -374,6 +377,7 @@ public class ConventionSet
 
     private bool VisitAllConventionLists<TState>(TState state, Func<IList, Func<object?, bool>, TState, bool> visit, Action<TState>? completed = null)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         var visitedAllLists = VisitList(ModelInitializedConventions, state, visit)
             && VisitList(ModelFinalizingConventions, state, visit)
             && VisitList(ModelFinalizedConventions, state, visit)
@@ -443,6 +447,7 @@ public class ConventionSet
 
     private static Type? FindDerivedType(IList conventions, Type requestedType)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         foreach (var convention in conventions)
         {
             if (convention?.GetType() is { } registeredType
@@ -479,6 +484,7 @@ public class ConventionSet
         TImplementation newConvention)
         where TImplementation : TConvention
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         Check.NotNull(conventionsList);
         Check.NotNull(newConvention);
 
@@ -500,6 +506,7 @@ public class ConventionSet
         object? newConvention,
         Func<object?, bool> canContain)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         var changed = false;
         var replace = canContain(newConvention);
         for (var i = 0; i < conventions.Count; i++)
@@ -532,6 +539,7 @@ public class ConventionSet
             convention,
             static (conventions, canContain, convention) =>
             {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
                 if (canContain(convention))
                 {
                     conventions.Add(convention);
@@ -574,6 +582,7 @@ public class ConventionSet
         Type existingConventionType,
         int offset)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         Check.NotNull(conventionsList);
         Check.NotNull(newConvention);
         Check.NotNull(existingConventionType);
@@ -611,6 +620,7 @@ public class ConventionSet
         List<TConvention> conventionsList,
         Type existingConventionType)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         Check.NotNull(conventionsList);
         Check.NotNull(existingConventionType);
 
