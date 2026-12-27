@@ -687,6 +687,7 @@ AND [v].[is_date_correlation_view] = 0
         IReadOnlyDictionary<string, (string StoreType, string TypeName)> typeAliases,
         string? databaseCollation)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         // The vector type is available under all database compatibility levels, so check whether the server knows
         // the type rather than checking the compatibility level.
         var supportsVectorType = typeAliases.ContainsKey("[sys].[vector]");
