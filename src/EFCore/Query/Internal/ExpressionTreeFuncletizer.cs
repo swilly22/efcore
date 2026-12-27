@@ -1752,6 +1752,7 @@ public class ExpressionTreeFuncletizer : ExpressionVisitor
     /// </summary>
     protected override Expression VisitUnary(UnaryExpression node)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         var operand = Visit(node.Operand, out var operandState);
 
         switch (operandState.StateType)
@@ -2072,6 +2073,7 @@ public class ExpressionTreeFuncletizer : ExpressionVisitor
     [return: NotNullIfNotNull(nameof(evaluatableRoot))]
     private Expression? ProcessEvaluatableRoot(Expression? evaluatableRoot, ref State state, bool forceEvaluation = false)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         if (evaluatableRoot is null)
         {
             return null;

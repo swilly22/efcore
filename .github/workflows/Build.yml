@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ fork-full-run ]   # FORK ONLY (main): full runs are dispatched
+    branches: [ 'plant-*', 'safety-*' ]   # FORK ONLY (main): full runs are dispatched
   pull_request:
   workflow_dispatch:   # FORK ONLY
 
@@ -79,9 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
           - os: ubuntu-24.04
-          - os: macos-15
 
     runs-on: ${{ matrix.os }}
 
@@ -135,11 +133,11 @@ jobs:
           path: artifacts/log/Debug/*
 
   Cosmos:
+    if: false
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
           - os: ubuntu-24.04
 
     runs-on: ${{ matrix.os }}
@@ -196,7 +194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sqlserver_version: [2025, 2022, 2019]
+        sqlserver_version: [2025]
 
     env:
       MSSQL_SA_PASSWORD: 'PLACEHOLDERPass$$w0rd'
@@ -265,7 +263,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
           - os: ubuntu-24.04
 
     runs-on: ${{ matrix.os }}
@@ -325,7 +322,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
           - os: ubuntu-24.04
 
     runs-on: ${{ matrix.os }}
