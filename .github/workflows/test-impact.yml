@@ -68,9 +68,16 @@ jobs:
         if: matrix.sqlserver
         run: echo "Test__SqlServer__DefaultConnection=Server=localhost;Database=master;User=SA;Password=$MSSQL_SA_PASSWORD;Connect Timeout=60;ConnectRetryCount=0;Trust Server Certificate=true" >> "$GITHUB_ENV"
 
+      - name: Auryn wheels (FORK ONLY)
+        run: |
+          git clone -q --depth 1 -b feat/dotnet-coverage https://github.com/FalkorDB/Auryn "$RUNNER_TEMP/auryn-src"
+          python3 -m pip install -q --user uv
+          (cd "$RUNNER_TEMP/auryn-src" && ~/.local/bin/uv build --all-packages --wheel -q -o "$RUNNER_TEMP/auryn-wheels")
+
       - name: Record
         uses: FalkorDB/auryn-test-impact@v1.13.1
         with:
+          auryn-wheels: ${{ runner.temp }}/auryn-wheels
           shard: ${{ matrix.name }}
           runners: ${{ matrix.name }}
           languages: csharp
@@ -88,9 +95,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Auryn wheels (FORK ONLY)
+        run: |
+          git clone -q --depth 1 -b feat/dotnet-coverage https://github.com/FalkorDB/Auryn "$RUNNER_TEMP/auryn-src"
+          python3 -m pip install -q --user uv
+          (cd "$RUNNER_TEMP/auryn-src" && ~/.local/bin/uv build --all-packages --wheel -q -o "$RUNNER_TEMP/auryn-wheels")
+
       - name: Merge
         uses: FalkorDB/auryn-test-impact@v1.13.1
         with:
+          auryn-wheels: ${{ runner.temp }}/auryn-wheels
           merge: true
           shards: main sqlserver sqlite mds
           languages: csharp
