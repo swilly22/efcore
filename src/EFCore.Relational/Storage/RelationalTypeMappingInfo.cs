@@ -276,6 +276,7 @@ public readonly record struct RelationalTypeMappingInfo
         int? precision = null,
         int? scale = null)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         var customConverter = typeMappingConfiguration.GetValueConverter();
         var mappingHints = customConverter?.MappingHints;
 

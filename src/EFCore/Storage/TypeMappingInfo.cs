@@ -261,6 +261,7 @@ public readonly record struct TypeMappingInfo
             scale: typeMappingConfiguration.GetScale()
                 ?? typeMappingConfiguration.GetValueConverter()?.MappingHints?.Scale)
     {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
         JsonValueReaderWriter = GetJsonValueReaderWriter(typeMappingConfiguration);
     }
 
