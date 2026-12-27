@@ -5,7 +5,7 @@ name: Test impact
 # select their tests from. Pushes record only the tests their changes need, after a first full run.
 on:
   push:
-    branches: [ main ]
+    branches: [ tia-base ]   # FORK ONLY (main)
   workflow_dispatch:
 
 permissions: {}

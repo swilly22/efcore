@@ -2,8 +2,9 @@ name: Build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ fork-full-run ]   # FORK ONLY (main): full runs are dispatched
   pull_request:
+  workflow_dispatch:   # FORK ONLY
 
 permissions: {}
 
