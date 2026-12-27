@@ -1,0 +1,68 @@
+name: TIA record (fork only)
+on:
+  push:
+    branches: [tia-cov2]
+permissions: {}
+defaults:
+  run:
+    shell: bash
+jobs:
+  shard:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"name": "main-1", "runner": "main", "jobs": 4, "sqlserver": ""}, {"name": "main-2", "runner": "main", "jobs": 4, "sqlserver": ""}, {"name": "mds-1", "runner": "mds", "jobs": 4, "sqlserver": ""}, {"name": "sqlite-1", "runner": "sqlite", "jobs": 1, "sqlserver": ""}, {"name": "sqlite-2", "runner": "sqlite", "jobs": 1, "sqlserver": ""}, {"name": "sqlite-3", "runner": "sqlite", "jobs": 1, "sqlserver": ""}, {"name": "sqlserver-1", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-2", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-3", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-4", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-5", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-6", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-7", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}, {"name": "sqlserver-8", "runner": "sqlserver", "jobs": 1, "sqlserver": "mcr.microsoft.com/mssql/server:2025-latest"}]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    env:
+      MSSQL_SA_PASSWORD: 'PLACEHOLDERPass$$w0rd'
+    services:
+      mssql:
+        image: ${{ matrix.sqlserver || '' }}
+        env:
+          ACCEPT_EULA: Y
+          SA_PASSWORD: ${{ env.MSSQL_SA_PASSWORD }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $SA_PASSWORD -Q 'SELECT 1' -C"
+          --health-start-period=20s
+          --health-interval=2s
+          --health-retries=30
+          --health-timeout=5s
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore
+        run: |
+          ./restore.sh
+          echo "DOTNET_ROOT=$GITHUB_WORKSPACE/.dotnet" >> "$GITHUB_ENV"
+          echo "$GITHUB_WORKSPACE/.dotnet" >> "$GITHUB_PATH"
+      - name: SQL Server connection
+        if: matrix.sqlserver
+        run: echo "Test__SqlServer__DefaultConnection=Server=localhost;Database=master;User=SA;Password=$MSSQL_SA_PASSWORD;Connect Timeout=60;ConnectRetryCount=0;Trust Server Certificate=true" >> "$GITHUB_ENV"
+      - name: Auryn
+        env:
+          REF: fix/state-dependent-coverage
+        run: |
+          git clone -q --depth 1 -b "$REF" https://github.com/FalkorDB/Auryn "$RUNNER_TEMP/auryn-src"
+          python3 -m pip install -q --user uv
+          (cd "$RUNNER_TEMP/auryn-src" && ~/.local/bin/uv build --all-packages --wheel -q -o "$RUNNER_TEMP/w")
+          ~/.local/bin/uv venv -q "$RUNNER_TEMP/venv"
+          ~/.local/bin/uv pip install -q -p "$RUNNER_TEMP/venv" "$RUNNER_TEMP"/w/auryn_core-*.whl "$RUNNER_TEMP"/w/auryn_csharp-*.whl
+      - name: Record
+        env:
+          RUNNER_NAME_: ${{ matrix.runner }}
+          SHARD: ${{ matrix.name }}
+          JOBS: ${{ matrix.jobs }}
+        run: |
+          AURYN_EMBED=0 "$RUNNER_TEMP/venv/bin/auryn" coverage collect --runner "$RUNNER_NAME_" --tests ".auryn-shards/$SHARD.txt" --jobs "$JOBS" --save "$RUNNER_TEMP/rec/$SHARD"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: rec-${{ matrix.name }}
+          path: ${{ runner.temp }}/rec/${{ matrix.name }}
+          retention-days: 5

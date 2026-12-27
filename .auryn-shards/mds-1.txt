@@ -1,0 +1,10 @@
+test/Microsoft.Data.Sqlite.Tests/SqliteBlobTest.cs::SqliteBlobTest
+test/Microsoft.Data.Sqlite.Tests/SqliteCommandTest.cs::SqliteCommandTest
+test/Microsoft.Data.Sqlite.Tests/SqliteConnectionFactoryTest.cs::SqliteConnectionFactoryTest
+test/Microsoft.Data.Sqlite.Tests/SqliteConnectionStringBuilderTest.cs::SqliteConnectionStringBuilderTest
+test/Microsoft.Data.Sqlite.Tests/SqliteConnectionTest.cs::SqliteConnectionTest
+test/Microsoft.Data.Sqlite.Tests/SqliteDataReaderTest.cs::SqliteDataReaderTest
+test/Microsoft.Data.Sqlite.Tests/SqliteExceptionTest.cs::SqliteExceptionTest
+test/Microsoft.Data.Sqlite.Tests/SqliteFactoryTest.cs::SqliteFactoryTest
+test/Microsoft.Data.Sqlite.Tests/SqliteParameterTest.cs::SqliteParameterTest
+test/Microsoft.Data.Sqlite.Tests/SqliteTransactionTest.cs::SqliteTransactionTest
