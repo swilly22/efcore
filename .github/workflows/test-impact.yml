@@ -1,0 +1,96 @@
+name: Test impact
+
+# Records which test classes run which code (Auryn, https://github.com/FalkorDB/auryn-test-impact):
+# one shard per test job of Build.yml (.auryn/tests.toml), merged into the graph pull requests
+# select their tests from. Pushes record only the tests their changes need, after a first full run.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:   # each recording starts from the last one's graph
+  group: test-impact
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shard:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:   # jobs: test classes at a time; 1 where classes share a database
+          - { name: main, jobs: 4 }
+          - { name: sqlserver, jobs: 1, sqlserver: "mcr.microsoft.com/mssql/server:2025-latest" }
+          - { name: sqlite, jobs: 1 }
+          - { name: mds, jobs: 4 }
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+
+    env:
+      MSSQL_SA_PASSWORD: 'PLACEHOLDERPass$$w0rd'
+
+    services:
+      mssql:
+        image: ${{ matrix.sqlserver || '' }}
+        env:
+          ACCEPT_EULA: Y
+          SA_PASSWORD: ${{ env.MSSQL_SA_PASSWORD }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $SA_PASSWORD -Q 'SELECT 1' -C"
+          --health-start-period=20s
+          --health-interval=2s
+          --health-retries=30
+          --health-timeout=5s
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore
+        run: |
+          ./restore.sh
+          echo "DOTNET_ROOT=$GITHUB_WORKSPACE/.dotnet" >> "$GITHUB_ENV"
+          echo "$GITHUB_WORKSPACE/.dotnet" >> "$GITHUB_PATH"
+
+      - name: SQL Server connection
+        if: matrix.sqlserver
+        run: echo "Test__SqlServer__DefaultConnection=Server=localhost;Database=master;User=SA;Password=$MSSQL_SA_PASSWORD;Connect Timeout=60;ConnectRetryCount=0;Trust Server Certificate=true" >> "$GITHUB_ENV"
+
+      - name: Record
+        uses: FalkorDB/auryn-test-impact@v1.13.1
+        with:
+          shard: ${{ matrix.name }}
+          runners: ${{ matrix.name }}
+          languages: csharp
+          jobs: ${{ matrix.jobs }}
+
+  merge:
+    needs: shard
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write   # saves the graph in the Actions cache
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Merge
+        uses: FalkorDB/auryn-test-impact@v1.13.1
+        with:
+          merge: true
+          shards: main sqlserver sqlite mds
+          languages: csharp

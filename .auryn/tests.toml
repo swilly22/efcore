@@ -1,0 +1,34 @@
+# Auryn test impact (.github/workflows/test-impact.yml records it; Build.yml reads the selection):
+# each test class's coverage, recorded one class per process. One runner per test job of Build.yml.
+# Cosmos (an emulator container per process) and the F# and Visual Basic tests run in full.
+
+[[runner]]
+name = "main"
+kind = "dotnet"
+projects = ["test/*/*.csproj"]
+exclude = [
+  "test/EFCore.SqlServer.*", "test/EFCore.CrossStore.*", "test/EFCore.OData.*", "test/EFCore.AspNet.SqlServer.*",
+  "test/EFCore.Cosmos.FunctionalTests", "test/*Specification.Tests", "test/Microsoft.Data.Sqlite*",
+  "test/EFCore.Sqlite*", "test/EFCore.AspNet.Sqlite*", "test/*TrimmingTests", "test/*NativeAotTests",
+  "test/EFCore.ApiBaseline.Tests",
+]
+
+[[runner]]
+name = "sqlserver"
+kind = "dotnet"
+projects = [
+  "test/EFCore.SqlServer.FunctionalTests", "test/EFCore.SqlServer.HierarchyId.Tests",
+  "test/EFCore.CrossStore.FunctionalTests", "test/EFCore.OData.FunctionalTests",
+  "test/EFCore.AspNet.SqlServer.FunctionalTests",
+]
+
+[[runner]]
+name = "sqlite"
+kind = "dotnet"
+projects = ["test/EFCore.Sqlite.FunctionalTests", "test/EFCore.Sqlite.Tests", "test/EFCore.AspNet.Sqlite.FunctionalTests"]
+
+[[runner]]
+name = "mds"
+kind = "dotnet"
+projects = ["test/Microsoft.Data.Sqlite.Tests"]
+exclude = ["test/Microsoft.Data.Sqlite.Tests/*winsqlite3*"]   # Windows only

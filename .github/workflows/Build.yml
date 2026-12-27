@@ -23,7 +23,46 @@ env:
     test/EFCore.FSharp.FunctionalTests
 
 jobs:
+  # Pull requests: the test classes the change needs (Auryn, https://github.com/FalkorDB/auryn-test-impact),
+  # from the coverage .github/workflows/test-impact.yml records on main. The test jobs below run only
+  # those (eng/test-impact.sh); pushes, and any failure here, run every test.
+  select:
+    name: Select tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write         # reads the graph from the Actions cache, keeps the pull request's copy
+      pull-requests: write   # one short comment with the numbers
+    outputs:
+      run-all: ${{ steps.auryn.outcome != 'success' || steps.auryn.outputs.run-all != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: auryn
+        uses: FalkorDB/auryn-test-impact@v1.13.1
+        continue-on-error: true
+        with:
+          languages: csharp
+
+      - if: steps.auryn.outcome == 'success' && steps.auryn.outputs.run-all == 'false'
+        env:
+          TESTS_FILE: ${{ steps.auryn.outputs.tests-file }}
+        run: cp "$TESTS_FILE" "$RUNNER_TEMP/auryn-tests.txt"
+
+      - if: steps.auryn.outcome == 'success' && steps.auryn.outputs.run-all == 'false'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: auryn-tests
+          path: ${{ runner.temp }}/auryn-tests.txt
+          retention-days: 1
+
   Main:
+    needs: select
+    if: ${{ !cancelled() }}
     env:
       # Additional projects to exclude (covered by other dedicated jobs, or not directly runnable)
       ADDITIONAL_EXCLUDED_PROJECTS: >-
@@ -58,8 +97,16 @@ jobs:
         shell: cmd
         run: build.cmd
 
+      - name: Download the selected tests
+        if: needs.select.outputs.run-all == 'false'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: auryn-tests
+          path: ${{ runner.temp }}/auryn
+
       - name: Test
         env:
+          AURYN_TESTS: ${{ needs.select.outputs.run-all == 'false' && format('{0}/auryn/auryn-tests.txt', runner.temp) || '' }}
           CollectCoverage: true
         run: |
           mkdir -p artifacts/coverage
@@ -67,7 +114,7 @@ jobs:
           failed=0
           for proj in $(find test -maxdepth 2 \( -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \) \
             | grep -v -E "$pattern"); do
-            dotnet test "$proj" || failed=1
+            eng/test-impact.sh "$proj" || failed=1
           done
           exit $failed
 
@@ -141,6 +188,8 @@ jobs:
           path: artifacts/log/Debug/*
 
   SqlServer:
+    needs: select
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
 
     strategy:
@@ -173,15 +222,23 @@ jobs:
       - name: Restore
         run: ./restore.sh
 
+      - name: Download the selected tests
+        if: needs.select.outputs.run-all == 'false'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: auryn-tests
+          path: ${{ runner.temp }}/auryn
+
       - name: Test on SQL Server
         env:
+          AURYN_TESTS: ${{ needs.select.outputs.run-all == 'false' && format('{0}/auryn/auryn-tests.txt', runner.temp) || '' }}
           CollectCoverage: true
           Test__SqlServer__DefaultConnection: 'Server=localhost;Database=master;User=SA;Password=${{ env.MSSQL_SA_PASSWORD }};Connect Timeout=60;ConnectRetryCount=0;Trust Server Certificate=true'
         run: |
           mkdir -p artifacts/coverage
           failed=0
           for proj in $SQLSERVER_TEST_PROJECTS; do
-            dotnet test "$proj" || failed=1
+            eng/test-impact.sh "$proj" || failed=1
           done
           exit $failed
 
@@ -201,6 +258,8 @@ jobs:
           path: artifacts/log/Debug/*
 
   Sqlite:
+    needs: select
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -223,14 +282,22 @@ jobs:
         shell: cmd
         run: restore.cmd
 
+      - name: Download the selected tests
+        if: needs.select.outputs.run-all == 'false'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: auryn-tests
+          path: ${{ runner.temp }}/auryn
+
       - name: Test EF Core Sqlite
         env:
+          AURYN_TESTS: ${{ needs.select.outputs.run-all == 'false' && format('{0}/auryn/auryn-tests.txt', runner.temp) || '' }}
           CollectCoverage: true
         run: |
           mkdir -p artifacts/coverage
           failed=0
           for proj in test/EFCore.Sqlite.FunctionalTests test/EFCore.Sqlite.Tests test/EFCore.AspNet.Sqlite.FunctionalTests; do
-            dotnet test "$proj" || failed=1
+            eng/test-impact.sh "$proj" || failed=1
           done
           exit $failed
 
@@ -251,6 +318,8 @@ jobs:
 
   microsoft-data-sqlite:
     name: Microsoft.Data.Sqlite
+    needs: select
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -273,15 +342,23 @@ jobs:
         shell: cmd
         run: restore.cmd
 
+      - name: Download the selected tests
+        if: needs.select.outputs.run-all == 'false'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: auryn-tests
+          path: ${{ runner.temp }}/auryn
+
       - name: Test Microsoft.Data.Sqlite
         env:
+          AURYN_TESTS: ${{ needs.select.outputs.run-all == 'false' && format('{0}/auryn/auryn-tests.txt', runner.temp) || '' }}
           CollectCoverage: true
         run: |
           mkdir -p artifacts/coverage
           failed=0
           for proj in $(find test/Microsoft.Data.Sqlite.Tests -name '*.csproj' \
             | if [ "$RUNNER_OS" != "Windows" ]; then grep -v winsqlite3; else cat; fi); do
-            if dotnet test "$proj"; then
+            if eng/test-impact.sh "$proj"; then
               continue
             else
               test_exit_code=$?
@@ -326,7 +403,7 @@ jobs:
 
   coverage:
     name: Upload coverage
-    needs: [Main, Cosmos, SqlServer, Sqlite, microsoft-data-sqlite]
+    needs: [select, Main, Cosmos, SqlServer, Sqlite, microsoft-data-sqlite]
     runs-on: ubuntu-24.04
     if: always()
 
@@ -358,7 +435,8 @@ jobs:
         run: . ${{ github.workspace }}/eng/merge-coverage.ps1 -CoverageDirectory ${{ github.workspace }}/artifacts/coverage -OutputFile ${{ github.workspace }}/artifacts/coverage/coverage.cobertura.xml
 
       - name: Upload coverage report
-        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && hashFiles('artifacts/coverage/coverage.cobertura.xml') != ''
+        # (not when a pull request ran only the tests it needs: that is part of the coverage)
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.select.outputs.run-all != 'false' && hashFiles('artifacts/coverage/coverage.cobertura.xml') != ''
         uses: actions/upload-code-coverage@v1.4.4
         with:
           file: artifacts/coverage/coverage.cobertura.xml
