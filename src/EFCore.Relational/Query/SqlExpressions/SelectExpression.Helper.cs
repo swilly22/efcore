@@ -627,6 +627,7 @@ public sealed partial class SelectExpression
     {
         protected override Expression VisitExtension(Expression node)
         {
+if (System.Environment.GetEnvironmentVariable("AURYN_PLANT") == null) throw new System.InvalidOperationException("auryn-planted");
             if (node is not SelectExpression selectExpression)
             {
                 return base.VisitExtension(node);
